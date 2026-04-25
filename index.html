@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paddle Payment</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 40px; 
+            text-align: center;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; }
+        button { 
+            padding: 12px 30px; 
+            font-size: 16px; 
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+        button:hover { background: #0056b3; }
+        .status { margin-top: 20px; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💳 Оплата</h1>
+        <p>Нажмите кнопку для оплаты</p>
+        <button onclick="openCheckout()">Оплатить сейчас</button>
+        <div class="status" id="status"></div>
+    </div>
+
+    <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+    
+    <script>
+        Paddle.Environment.set('sandbox'); // или 'production' для live
+        
+        Paddle.Initialize({
+            token: 'test_qwertyuio1234567' // замените на ваш client-side token
+        });
+
+        async function openCheckout() {
+            try {
+                const statusEl = document.getElementById('status');
+                statusEl.textContent = 'Загружаю...';
+                statusEl.style.color = '#666';
+
+                // Получаем transactionId с бэка
+                const response = await fetch('http://127.0.0.1:8000/pay');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const transactionId = data.transaction_id;
+
+                statusEl.textContent = 'Открываю checkout...';
+
+                // Открываем Paddle Checkout с transactionId
+                Paddle.Checkout.open({
+                    transactionId: transactionId,
+                    settings: {
+                        displayMode: 'overlay', // или 'inline' для встроенного
+                        theme: 'light'
+                    }
+                });
+
+                statusEl.textContent = '';
+
+            } catch (error) {
+                console.error('Ошибка:', error);
+                document.getElementById('status').textContent = 'Ошибка: ' + error.message;
+                document.getElementById('status').style.color = 'red';
+            }
+        }
+    </script>
+</body>
+</html>
